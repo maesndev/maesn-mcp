@@ -141,6 +141,30 @@ describe.each(tools.filter((tool) => !isDelete(tool) && !isList(tool)))(
   }
 );
 
+describe.each(tools.filter(isList))('$name: pagination', (tool) => {
+  const data = [{ id: '1' }, { id: '2' }];
+
+  it('returns the pagination and warnings next to the entries', async () => {
+    const pagination = { total: 7, perPage: 2, currentPage: 1, totalPages: 4 };
+    const warnings = ['The endpoint is deprecated'];
+    mockSuccess({ data, meta: { pagination, warnings } });
+
+    expect(await toolOutput(tool)).toEqual({
+      pagination,
+      warnings,
+      data: [expect.any(Object), expect.any(Object)],
+    });
+  });
+
+  it('returns the same shape if the API sends no pagination', async () => {
+    mockSuccess({ data });
+
+    expect(await toolOutput(tool)).toEqual({
+      data: [expect.any(Object), expect.any(Object)],
+    });
+  });
+});
+
 describe('getJournalEntries', () => {
   it('returns the taskId of asynchronous target systems', async () => {
     const warnings = ['The endpoint is deprecated'];

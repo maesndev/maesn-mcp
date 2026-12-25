@@ -36,6 +36,17 @@ describe('successResult', () => {
     });
   });
 
+  it('returns lists with their pagination', () => {
+    const pagination = { total: 7, perPage: 5, currentPage: 1, totalPages: 2 };
+    const result = successResult({ meta: { pagination, warnings } }, [output]);
+
+    expect(JSON.parse(result.content[0].text)).toEqual({
+      warnings,
+      pagination,
+      data: [{ id: '123' }],
+    });
+  });
+
   it('puts partial errors and warnings before the output', () => {
     const result = successResult({ meta: { partialErrors, warnings } }, output);
 

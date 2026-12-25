@@ -135,10 +135,7 @@ export const apiTool = {
 
       const mapped = data.data.map(mapJournalEntry);
 
-      return successResult(data, {
-        pagination: data.meta?.pagination,
-        data: mapped,
-      });
+      return successResult(data, mapped);
     } catch (error: any) {
       return {
         isError: true,

@@ -115,10 +115,7 @@ export const apiTool = {
         updatedDate: entry.updatedDate,
       }));
 
-      return successResult(data, {
-        pagination: data.meta?.pagination,
-        data: mapped,
-      });
+      return successResult(data, mapped);
     } catch (error: any) {
       return {
         isError: true,

@@ -38,6 +38,7 @@ export function checkStoredHeaders(headers: any) {
 // What the API sends besides data, see BaseResponseDto in the API spec
 interface ApiResponse {
   meta?: {
+    pagination?: unknown;
     partialErrors?: unknown[] | null;
     warnings?: unknown[] | null;
   } | null;
@@ -51,20 +52,20 @@ function nonEmpty<T>(value: T) {
 }
 
 // Builds the result of a successful call. output is what the tool returns for the data of the API response.
+// Lists come with their pagination, because they may be incomplete.
 // Partial errors and warnings are only added if the API sent any, and come first so they are not cut off in long results
 export function successResult({ meta }: ApiResponse, output: object) {
   const partialErrors = nonEmpty(meta?.partialErrors);
-  const warnings = nonEmpty(meta?.warnings);
 
-  const result =
-    partialErrors || warnings
-      ? {
-          partialErrorsNote: partialErrors && PARTIAL_ERRORS_NOTE,
-          partialErrors,
-          warnings,
-          ...output,
-        }
-      : output;
+  // JSON.stringify leaves out the fields that are undefined
+  const result = {
+    partialErrorsNote: partialErrors && PARTIAL_ERRORS_NOTE,
+    partialErrors,
+    warnings: nonEmpty(meta?.warnings),
+    ...(Array.isArray(output)
+      ? { pagination: meta?.pagination, data: output }
+      : output),
+  };
 
   return {
     content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],

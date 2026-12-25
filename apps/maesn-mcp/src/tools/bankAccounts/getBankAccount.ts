@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const inputSchema = z.object({
   headers: z.object({
@@ -53,7 +53,7 @@ export const apiTool = {
       });
 
       if (!response.ok) {
-        throw new Error(`Fetch failed with status ${response.status}`);
+        throw new Error(await fetchErrorMessage(response));
       }
 
       const data = await response.json();
@@ -76,14 +76,7 @@ export const apiTool = {
         updatedDate: account.updatedDate,
       };
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(mapped, null, 2),
-          },
-        ],
-      };
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

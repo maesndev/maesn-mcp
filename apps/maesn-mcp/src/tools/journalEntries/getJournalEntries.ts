@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, fetchErrorMessage, pageLimitSchema, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, pageLimitSchema, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const mapJournalEntry =(journalEntry: any) => ({
   id: journalEntry.id,
@@ -120,44 +120,20 @@ export const apiTool = {
       // Async target systems (e.g. DATEV Rechnungswesen) answer with a taskId instead of the entries
       const taskId = data.data?.taskId ?? data.taskId;
       if (!Array.isArray(data.data) && taskId) {
-        return {
-          content: [
-            {
-              type: 'text',
-              text: JSON.stringify(
-                {
-                  taskId,
-                  message:
-                    'The journal entries are being retrieved asynchronously. Call getAsyncTask with this taskId (and the same companyId) until the status is SUCCESS or FINISHED; the journal entries are returned in its responseData.',
-                },
-                null,
-                2
-              ),
-            },
-          ],
-        };
+        return successResult(data, {
+          taskId,
+          message:
+            'The journal entries are being retrieved asynchronously. Call getAsyncTask with this taskId (and the same companyId) until the status is SUCCESS or FINISHED; the journal entries are returned in its responseData.',
+        });
       }
 
-      if (query?.rawData || !Array.isArray(data.data)) {
-        return {
-          content: [{ type: 'text', text: JSON.stringify(data.data, null, 2) }],
-        };
+      if (!Array.isArray(data.data)) {
+        return successResult(data, data.data, query?.rawData);
       }
 
       const mapped = data.data.map(mapJournalEntry);
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(
-              { pagination: data.meta?.pagination, data: mapped },
-              null,
-              2
-            ),
-          },
-        ],
-      };
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

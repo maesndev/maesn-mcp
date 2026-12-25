@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const addressSchema = z.object({
   addressLine1: z
@@ -323,9 +323,7 @@ export const apiTool = {
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        console.error('Response: ', data);
-        throw new Error(`Fetch failed with status ${response.status}`);
+        throw new Error(await fetchErrorMessage(response));
       }
 
       const data = await response.json();
@@ -365,14 +363,7 @@ export const apiTool = {
         vendorCreditNumber: vendorCredit.vendorCreditNumber,
       };
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(mapped, null, 2),
-          },
-        ],
-      };
+      return successResult(data, mapped);
     } catch (error: any) {
       return {
         isError: true,

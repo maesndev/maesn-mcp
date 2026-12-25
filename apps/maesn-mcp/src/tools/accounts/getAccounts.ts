@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, fetchErrorMessage, pageLimitSchema, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, pageLimitSchema, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const inputSchema = z.object({
   headers: z.object({
@@ -99,12 +99,6 @@ export const apiTool = {
 
       const data = await response.json();
 
-      if (query?.rawData) {
-        return {
-          content: [{ type: 'text', text: JSON.stringify(data.data, null, 2) }],
-        };
-      }
-
       const mapped = data.data.map((account: any) => ({
         id: account.id,
         balance: account.balance,
@@ -123,14 +117,7 @@ export const apiTool = {
         updatedDate: account.updatedDate,
       }));
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(mapped, null, 2),
-          },
-        ],
-      };
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

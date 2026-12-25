@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const paymentLineSchema = z.object({
   accountId: z.string().describe("Identifier of the account where the payment is recorded").optional(),
@@ -76,9 +76,7 @@ export const apiTool = {
       });
 
       if (!response.ok) {
-        const data = await response.json();
-        console.error('Response: ', data);
-        throw new Error(`Fetch failed with status ${response.status}`);
+        throw new Error(await fetchErrorMessage(response));
       }
 
       const data = await response.json();
@@ -95,14 +93,7 @@ export const apiTool = {
         paymentType: payment.paymentType,
       };
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(mapped, null, 2),
-          },
-        ],
-      };
+      return successResult(data, mapped);
     } catch (error: any) {
       return {
         isError: true,

@@ -34,7 +34,7 @@ export const apiTool = {
   input: inputSchema,
   run: async ({ headers, path, query }: z.infer<typeof inputSchema>) => {
     const url = new URL(
-      `${MAESN_API_BASE_URL}/accounting/goodsReceipt/${path.goodsReceiptId}`
+      `${MAESN_API_BASE_URL}/accounting/goodsReceipts/${path.goodsReceiptId}`
     );
     if (query?.environmentName)
       url.searchParams.append('environmentName', query.environmentName);

@@ -34,3 +34,39 @@ export function checkStoredHeaders(headers: any) {
   const accountKey = checkStoredAccountKey(headers);
   return {apiKey, accountKey};
 }
+
+// What the API sends besides data, see BaseResponseDto in the API spec
+interface ApiResponse {
+  meta?: {
+    partialErrors?: unknown[] | null;
+    warnings?: unknown[] | null;
+  } | null;
+}
+
+const PARTIAL_ERRORS_NOTE =
+  'The main operation succeeded, e.g. the entity was created or updated. Only the secondary operations listed in partialErrors failed. Do not repeat this call, because that could create a duplicate.';
+
+function nonEmpty<T>(value: T) {
+  return value && Object.keys(value).length > 0 ? value : undefined;
+}
+
+// Builds the result of a successful call. output is what the tool returns for the data of the API response.
+// Partial errors and warnings are only added if the API sent any, and come first so they are not cut off in long results
+export function successResult({ meta }: ApiResponse, output: object) {
+  const partialErrors = nonEmpty(meta?.partialErrors);
+  const warnings = nonEmpty(meta?.warnings);
+
+  const result =
+    partialErrors || warnings
+      ? {
+          partialErrorsNote: partialErrors && PARTIAL_ERRORS_NOTE,
+          partialErrors,
+          warnings,
+          ...output,
+        }
+      : output;
+
+  return {
+    content: [{ type: 'text', text: JSON.stringify(result, null, 2) }],
+  };
+}

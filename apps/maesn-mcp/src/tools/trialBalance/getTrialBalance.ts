@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, fetchErrorMessage, pageLimitSchema, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, pageLimitSchema, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const inputSchema = z.object({
   headers: z.object({
@@ -115,18 +115,10 @@ export const apiTool = {
         updatedDate: entry.updatedDate,
       }));
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(
-              { pagination: data.meta?.pagination, data: mapped },
-              null,
-              2
-            ),
-          },
-        ],
-      };
+      return successResult(data, {
+        pagination: data.meta?.pagination,
+        data: mapped,
+      });
     } catch (error: any) {
       return {
         isError: true,

@@ -5,6 +5,19 @@ const tools: any[] = toolPaths.map(
   (toolPath) => jest.requireActual(toolPath).apiTool
 );
 
+interface Tool {
+  name: string;
+  input: { shape: object };
+}
+
+const isDelete = ({ name }: Tool) => name.startsWith('delete');
+const isWrite = ({ name }: Tool) => /^(create|put|patch)/.test(name);
+// Gets without an id return a list
+const isList = ({ name, input }: Tool) =>
+  name.startsWith('get') &&
+  name !== 'getDocumentExtensions' &&
+  !('path' in input.shape);
+
 const fetchMock = jest.fn();
 global.fetch = fetchMock;
 
@@ -24,6 +37,18 @@ function runTool(tool: any) {
     query: {},
     body: {},
   });
+}
+
+function mockSuccess(body: object) {
+  mockResponse(JSON.stringify({ errors: null, rawData: null, ...body }), 200);
+}
+
+// The output of a tool that is expected to succeed
+async function toolOutput(...args: Parameters<typeof runTool>) {
+  const result = await runTool(...args);
+  expect(result.isError).toBeUndefined();
+  expect(result.content).toHaveLength(1);
+  return JSON.parse(result.content[0].text);
 }
 
 // The URL as fetch would request it
@@ -70,5 +95,87 @@ describe.each(tools)('$name: failed requests', (tool) => {
 
     expect(result.isError).toBe(true);
     expect(result.content[0].text).toContain('Fetch failed with status 502');
+  });
+});
+
+describe.each(tools.filter(isWrite))('$name: partial errors', (tool) => {
+  // Invoices return invoiceId instead of id
+  const data = { id: '123', invoiceId: '123' };
+
+  it('returns only the entity if nothing failed', async () => {
+    mockSuccess({ data, meta: { partialErrors: [], warnings: [] } });
+
+    expect(Object.values(await toolOutput(tool))).toEqual(['123']);
+  });
+
+  it('returns the entity, what failed and that the call succeeded', async () => {
+    mockSuccess({ data });
+    const entity = await toolOutput(tool);
+    const partialErrors = [
+      { code: 'FILE_UPLOAD_FAILED', message: 'invoice.pdf was not uploaded' },
+    ];
+
+    mockSuccess({ data, meta: { partialErrors } });
+
+    expect(await toolOutput(tool)).toEqual({
+      partialErrorsNote: expect.stringContaining('main operation succeeded'),
+      partialErrors,
+      ...entity,
+    });
+  });
+});
+
+describe.each(tools.filter((tool) => !isDelete(tool) && !isList(tool)))(
+  '$name: warnings',
+  (tool) => {
+    it("adds the API's warnings to the output", async () => {
+      const data = { id: '123' };
+      const warnings = ['The endpoint is deprecated'];
+      mockSuccess({ data });
+      const output = await toolOutput(tool);
+
+      mockSuccess({ data, meta: { warnings } });
+
+      expect(await toolOutput(tool)).toEqual({ warnings, ...output });
+    });
+  }
+);
+
+describe('getJournalEntries', () => {
+  it('returns the taskId of asynchronous target systems', async () => {
+    const warnings = ['The endpoint is deprecated'];
+    mockSuccess({ data: { taskId: '456' }, meta: { warnings } });
+    const tool = tools.find(({ name }) => name === 'getJournalEntries');
+
+    expect(await toolOutput(tool)).toEqual({
+      taskId: '456',
+      message: expect.stringContaining('Call getAsyncTask with this taskId'),
+      warnings,
+    });
+  });
+});
+
+describe('getAsyncTask', () => {
+  it('returns large results in chunks', async () => {
+    const pagination = { total: 1, perPage: 1, currentPage: 1, totalPages: 1 };
+    const responseData = Array.from({ length: 101 }, (_, id) => ({ id }));
+    mockSuccess({
+      data: { status: 'FINISHED', information: null, responseData },
+      meta: { pagination },
+    });
+    const tool = tools.find(({ name }) => name === 'getAsyncTask');
+
+    expect(await toolOutput(tool)).toEqual({
+      status: 'FINISHED',
+      information: null,
+      pagination,
+      responseData: {
+        totalItems: 101,
+        offset: 0,
+        returnedItems: 100,
+        hasMore: true,
+        items: responseData.slice(0, 100),
+      },
+    });
   });
 });

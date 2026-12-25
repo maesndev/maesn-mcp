@@ -1,4 +1,4 @@
-import { fetchErrorMessage } from './commons';
+import { fetchErrorMessage, successResult } from './commons';
 
 describe('fetchErrorMessage', () => {
   it('contains the status and the body', async () => {
@@ -15,5 +15,45 @@ describe('fetchErrorMessage', () => {
     expect(await fetchErrorMessage(response)).toBe(
       'Fetch failed with status 401'
     );
+  });
+});
+
+describe('successResult', () => {
+  const output = { id: '123', name: undefined };
+  const partialErrors = [
+    { code: 'FILE_UPLOAD_FAILED', message: 'invoice.pdf was not uploaded' },
+  ];
+  const warnings = ['The endpoint is deprecated'];
+
+  it.each([
+    ['is missing', undefined],
+    ['is null', null],
+    ['is empty', {}],
+    ['has only empty fields', { partialErrors: [], warnings: null }],
+  ])('returns only the output if meta %s', (_, meta) => {
+    expect(successResult({ meta }, output)).toEqual({
+      content: [{ type: 'text', text: '{\n  "id": "123"\n}' }],
+    });
+  });
+
+  it('puts partial errors and warnings before the output', () => {
+    const result = successResult({ meta: { partialErrors, warnings } }, output);
+
+    const parsed = JSON.parse(result.content[0].text);
+    expect(Object.keys(parsed)).toEqual([
+      'partialErrorsNote',
+      'partialErrors',
+      'warnings',
+      'id',
+    ]);
+    expect(parsed.partialErrorsNote).toContain('main operation succeeded');
+    expect(parsed.partialErrors).toEqual(partialErrors);
+    expect(parsed.warnings).toEqual(warnings);
+  });
+
+  it('adds the note only for partial errors', () => {
+    const result = successResult({ meta: { warnings } }, output);
+
+    expect(JSON.parse(result.content[0].text)).toEqual({ warnings, id: '123' });
   });
 });

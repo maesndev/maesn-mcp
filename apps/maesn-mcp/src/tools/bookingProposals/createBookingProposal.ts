@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, fetchErrorMessage, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, successResult, MAESN_API_BASE_URL } from '../../commons';
 
 const addressSchema = z.object({
   city: z.string().describe("City name of the address").optional(),
@@ -155,14 +155,7 @@ export const apiTool = {
         vatId: bookingProposal.vatId,
       };
 
-      return {
-        content: [
-          {
-            type: 'text',
-            text: JSON.stringify(mapped, null, 2),
-          },
-        ],
-      };
+      return successResult(data, mapped);
     } catch (error: any) {
       return {
         isError: true,

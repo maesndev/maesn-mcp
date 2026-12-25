@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { checkStoredHeaders, MAESN_API_BASE_URL } from '../../commons';
+import { checkStoredHeaders, fetchErrorMessage, MAESN_API_BASE_URL } from '../../commons';
 
 const inputSchema = z.object({
   headers: z.object({
@@ -34,7 +34,7 @@ export const apiTool = {
   input: inputSchema,
   run: async ({ headers, path, query }: z.infer<typeof inputSchema>) => {
     const url = new URL(
-      `${MAESN_API_BASE_URL}/accounting/goodsReceipt/${path.goodsReceiptId}`
+      `${MAESN_API_BASE_URL}/accounting/goodsReceipts/${path.goodsReceiptId}`
     );
     if (query?.environmentName)
       url.searchParams.append('environmentName', query.environmentName);
@@ -54,7 +54,7 @@ export const apiTool = {
       });
 
       if (!response.ok) {
-        throw new Error(`Fetch failed with status ${response.status}`);
+        throw new Error(await fetchErrorMessage(response));
       }
 
       const data = await response.json();

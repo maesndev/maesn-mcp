@@ -96,12 +96,6 @@ export const apiTool = {
 
       const data = await response.json();
 
-      if (query?.rawData) {
-        return {
-          content: [{ type: 'text', text: JSON.stringify(data.data, null, 2) }],
-        };
-      }
-
       const mapped = data.data.map((entry: any) => ({
         accountNumber: entry.accountNumber,
         accountCode: entry.accountCode,
@@ -115,7 +109,7 @@ export const apiTool = {
         updatedDate: entry.updatedDate,
       }));
 
-      return successResult(data, mapped);
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

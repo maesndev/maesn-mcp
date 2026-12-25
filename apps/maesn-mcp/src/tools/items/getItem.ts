@@ -78,7 +78,7 @@ export const apiTool = {
         unitSalesPrice: item.unitSalesPrice,
       };
 
-      return successResult(data, mapped);
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

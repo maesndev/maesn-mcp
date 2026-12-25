@@ -100,7 +100,7 @@ export const apiTool = {
         updatedDate: purchaseOrder.updatedDate,
       }));
 
-      return successResult(data, mapped);
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

@@ -112,7 +112,7 @@ export const apiTool = {
         vendorCreditNumber: vendorCredit.vendorCreditNumber,
       }));
 
-      return successResult(data, mapped);
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

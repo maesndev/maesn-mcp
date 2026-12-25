@@ -18,6 +18,10 @@ const isList = ({ name, input }: Tool) =>
   name !== 'getDocumentExtensions' &&
   !('path' in input.shape);
 
+const supportsRawData = ({ name }: Tool) =>
+  name.startsWith('get') &&
+  !['getAsyncTask', 'getDocumentExtensions'].includes(name);
+
 const fetchMock = jest.fn();
 global.fetch = fetchMock;
 
@@ -29,12 +33,12 @@ function mockResponse(body: string, status: number) {
   fetchMock.mockImplementation(async () => new Response(body, { status }));
 }
 
-function runTool(tool: any) {
+function runTool(tool: any, query = {}) {
   const pathKeys = Object.keys(tool.input.shape.path?.shape ?? {});
   return tool.run({
     headers: { apiKey: 'test-api-key', accountKey: 'test-account-key' },
     path: Object.fromEntries(pathKeys.map((key) => [key, '123'])),
-    query: {},
+    query,
     body: {},
   });
 }
@@ -162,6 +166,25 @@ describe.each(tools.filter(isList))('$name: pagination', (tool) => {
     expect(await toolOutput(tool)).toEqual({
       data: [expect.any(Object), expect.any(Object)],
     });
+  });
+});
+
+describe.each(tools.filter(supportsRawData))('$name: raw data', (tool) => {
+  const entity = { id: '123' };
+  const data = isList(tool) ? [entity] : entity;
+  const rawData = { extraField: 'extra data' };
+
+  it('is returned next to the unified data if it was requested', async () => {
+    mockSuccess({ data, rawData });
+    const output = await toolOutput(tool);
+    expect(output).not.toHaveProperty('rawData');
+    fetchMock.mockClear();
+
+    expect(await toolOutput(tool, { rawData: true })).toEqual({
+      ...output,
+      rawData,
+    });
+    expect(requestedUrl().searchParams.get('rawData')).toBe('true');
   });
 });
 

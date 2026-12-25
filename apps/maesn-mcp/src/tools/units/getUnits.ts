@@ -85,7 +85,7 @@ export const apiTool = {
         type: unit.type,
       }));
 
-      return successResult(data, mapped);
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,

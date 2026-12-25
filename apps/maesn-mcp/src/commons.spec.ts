@@ -62,6 +62,26 @@ describe('successResult', () => {
     expect(parsed.warnings).toEqual(warnings);
   });
 
+  it.each([
+    ['an object', { extraField: 'extra data' }],
+    ['a list', [{ extraField: 'extra data' }]],
+    ['a string', '<invoice/>'],
+  ])('returns raw data that is %s if it was requested', (_, rawData) => {
+    const result = successResult({ rawData }, output, true);
+
+    expect(JSON.parse(result.content[0].text)).toEqual({ id: '123', rawData });
+  });
+
+  it.each([
+    ['was not requested', { extraField: 'extra data' }, false],
+    ['is null', null, true],
+    ['is empty', [], true],
+  ])('leaves out raw data that %s', (_, rawData, includeRawData) => {
+    const result = successResult({ rawData }, output, includeRawData);
+
+    expect(JSON.parse(result.content[0].text)).toEqual({ id: '123' });
+  });
+
   it('adds the note only for partial errors', () => {
     const result = successResult({ meta: { warnings } }, output);
 

@@ -127,15 +127,13 @@ export const apiTool = {
         });
       }
 
-      if (query?.rawData || !Array.isArray(data.data)) {
-        return {
-          content: [{ type: 'text', text: JSON.stringify(data.data, null, 2) }],
-        };
+      if (!Array.isArray(data.data)) {
+        return successResult(data, data.data, query?.rawData);
       }
 
       const mapped = data.data.map(mapJournalEntry);
 
-      return successResult(data, mapped);
+      return successResult(data, mapped, query?.rawData);
     } catch (error: any) {
       return {
         isError: true,
